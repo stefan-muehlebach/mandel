@@ -49,7 +49,7 @@ func main() {
 		x0 := float64(col * StripeWidth)
 		y0 := float64(row * StripeHeight)
 
-		gc.SetStrokeWidth(1.0)
+		gc.SetLineWidth(1.0)
 		gc.DrawRectangle(x0, y0, StripeWidth, StripeHeight)
 		gc.FillStroke()
 
@@ -65,8 +65,8 @@ func main() {
 				img.Set(int(x0+Padding)+x, int(y0+TextHeight+Padding)+y, color)
 			}
 		}
-		gc.SetStrokeColor(colors.DarkSlateGrey)
-		gc.SetStrokeWidth(3.0)
+		gc.SetLineColor(colors.DarkSlateGrey)
+		gc.SetLineWidth(3.0)
 		gc.DrawRectangle(x0+Padding, y0+TextHeight+Padding, ColorBarWidth, ColorBarHeight)
 		gc.Stroke()
 
