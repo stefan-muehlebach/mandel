@@ -21,6 +21,6 @@ fi
 
 # ffmpeg -f image2 -i $DIR/img%05d.png -vcodec mpeg4 -b 800k $OUT_FILE
 
-ffmpeg -f image2 -framerate 25 -i $DIR/img%05d.png -s 640x480 \
+ffmpeg -f image2 -framerate 25 -i $DIR/img%05d.png \
         -vcodec libx264 -crf 25 -pix_fmt yuv420p $OUT_FILE
 

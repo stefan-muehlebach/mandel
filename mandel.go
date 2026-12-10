@@ -7,10 +7,25 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"log"
 	"os"
 	"path/filepath"
-	"regexp"
+
+	"github.com/stefan-muehlebach/gg/colors"
 )
+
+var (
+	PalFileName = "paletten.json"
+	PalNames    []string
+	PalMap      map[string]colors.Palette
+)
+
+//-----------------------------------------------------------------------------
+
+func init() {
+	palPath := ConfFileName(PalFileName)
+	PalNames, PalMap, _ = colors.ReadPaletteFile(palPath)
+}
 
 var (
 	// confDir ist der Name des Verzeichnisses, in welchem alle Konfigurations
@@ -19,14 +34,18 @@ var (
 	confDir = filepath.Join(".config", "mandel")
 )
 
+func ConfFileName(fileName string) string {
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		log.Fatalf("error in os.UserHomeDir: %v", err)
+	}
+	return filepath.Join(homeDir, confDir, fileName)
+}
+
 // OpenConfFile ist eine interne Funktion, mit welcher Konfigurationsdateien
 // im Verzeichnis [confDir] standardisiert angesprochen werden koennen.
 func OpenConfFile(fileName string) (*os.File, error) {
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return nil, err
-	}
-	absPath := filepath.Join(homeDir, confDir, fileName)
+	absPath := ConfFileName(fileName)
 	fh, err := os.Open(absPath)
 	return fh, err
 }
@@ -45,30 +64,33 @@ type Path interface {
 
 type Field interface {
 	CalcMandelbrot(v View)
-	AddPalette(pal Palette)
+	AddPalette(pal colors.Palette)
+    SetPalLen(len int)
 	AdjPalette()
 	Write(fileName string) error
 	Read(fileName string) error
+	WriteGZIP(fileName string) error
+	ReadGZIP(fileName string) error
 	ColorModel() color.Model
 	Bounds() image.Rectangle
 	At(x, y int) color.Color
 }
 
-type Palette interface {
-	SetLength(len int)
-	Length() int
-	LenIsMaxIter()
-	LenIsNotMaxIter()
-	IsLenMaxIter() bool
-	SetOffset(offset float64)
-	Offset() float64
-	GetColor(f float64) color.RGBA
+// type Palette interface {
+// 	SetLength(len int)
+// 	Length() int
+// 	LenIsMaxIter()
+// 	LenIsNotMaxIter()
+// 	IsLenMaxIter() bool
+// 	SetOffset(offset float64)
+// 	Offset() float64
+// 	GetColor(f float64) color.RGBA
 
-	GetRegexp() *regexp.Regexp
-	ProcessLine(line string) error
-	Update()
-	Ready() bool
-}
+// 	GetRegexp() *regexp.Regexp
+// 	ProcessLine(line string) error
+// 	Update()
+// 	Ready() bool
+// }
 
 // Der Typ SampleMode gibt an, von wie vielen Punkten der Mittelwert fuer ein
 // Pixel in der Anzeige berechnet werden soll. Es stehen aktuell die Groessen
