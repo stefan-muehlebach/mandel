@@ -3,31 +3,30 @@ package f64_cmplx
 import (
 	"bufio"
 	"errors"
-    "fmt"
-    "math"
-    "os"
+	"fmt"
+	"math"
+	"os"
 	"regexp"
 	"strconv"
-    "strings"
+	"strings"
+    . "github.com/stefan-muehlebach/mandel"
 )
 
 // Path
 //
 // Definiert eine Kamerafahrt ueber der komplexen Zahlenebene.
-//
-type Path struct {
-    viewList []*View
+type c128Path struct {
+	viewList []View
 }
 
 // Erstellt eine neue (leere) Kamerafahrt.
-//
-func NewPath() (*Path) {
-    var p *Path
+func NewPath() *c128Path {
+	var p *c128Path
 
-    p = new(Path)
-    p.viewList = make([]*View, 0)
+	p = new(c128Path)
+	p.viewList = make([]*View, 0)
 
-    return p
+	return p
 }
 
 // Damit lassen sich die Stuetzstellen der Kamerafahrt aus einem File
@@ -35,29 +34,28 @@ func NewPath() (*Path) {
 //
 // Neues Format:
 //
-//     xm0 ym0 w0 it0    (x/y des Mittelpunktes, Breite des Bildes, max Iter)
-//     xm1 ym1 w1 it1
-//     ...
-//
-func (p *Path) ReadFile(fileName, pathName string) (error) {
-    var fd *os.File
+//	xm0 ym0 w0 it0    (x/y des Mittelpunktes, Breite des Bildes, max Iter)
+//	xm1 ym1 w1 it1
+//	...
+func (p *c128Path) ReadFile(fileName, pathName string) error {
+	var fd *os.File
 	var scanner *bufio.Scanner
 	var line string
 	var matches []string
-    var err error
-    var x, y, w float64
-    var it int64
+	var err error
+	var x, y, w float64
+	var it int64
 	var regComm, regBlock, regData *regexp.Regexp
 	var inBlock bool
-	
-	regComm  = regexp.MustCompile(`^ *(#.*)?$`)
-	regBlock = regexp.MustCompile(`^ *\[([[:alnum:]]+)\] *$`)
-	regData  = regexp.MustCompile(`^ *([+-]?[0-9]+\.[0-9]+) +([+-]?[0-9]+\.[0-9]+) +([+-]?[0-9]+\.[0-9]+(?:[Ee]-?[0-9]+)?) +([0-9]+) *$`)
 
-    fd, err = os.Open(fileName)
-    if err != nil {
-        return err
-    }
+	regComm = regexp.MustCompile(`^ *(#.*)?$`)
+	regBlock = regexp.MustCompile(`^ *\[([[:alnum:]]+)\] *$`)
+	regData = regexp.MustCompile(`^ *([+-]?[0-9]+\.[0-9]+) +([+-]?[0-9]+\.[0-9]+) +([+-]?[0-9]+\.[0-9]+(?:[Ee]-?[0-9]+)?) +([0-9]+) *$`)
+
+	fd, err = os.Open(fileName)
+	if err != nil {
+		return err
+	}
 	inBlock = false
 	scanner = bufio.NewScanner(fd)
 	for scanner.Scan() {
@@ -68,9 +66,9 @@ func (p *Path) ReadFile(fileName, pathName string) (error) {
 		if inBlock {
 			if regData.MatchString(line) {
 				matches = regData.FindStringSubmatch(line)
-				x, _  = strconv.ParseFloat(matches[1], 64)
-				y, _  = strconv.ParseFloat(matches[2], 64)
-				w, _  = strconv.ParseFloat(matches[3], 64)
+				x, _ = strconv.ParseFloat(matches[1], 64)
+				y, _ = strconv.ParseFloat(matches[2], 64)
+				w, _ = strconv.ParseFloat(matches[3], 64)
 				it, _ = strconv.ParseInt(matches[4], 10, 32)
 				p.AddView(complex(x, y), w, int(it))
 			} else if regBlock.MatchString(line) {
@@ -87,58 +85,60 @@ func (p *Path) ReadFile(fileName, pathName string) (error) {
 			}
 		}
 	}
-	if ! inBlock {
+	if !inBlock {
 		return errors.New(fmt.Sprintf("no path with name '%s' found!", pathName))
 	}
-    fd.Close()
+	fd.Close()
 	return nil
 }
 
 // Fuegt der Kamerafahrt eine neue Ansicht oder Stuetzstelle hinzu. Die neue
 // Ansicht wird immer am Ende der bestehenden Kamerafahrt angehaengt.
-//
-func (p *Path) AddView(z complex128, w float64, it int) {
+func (p *c128Path) AddView(z complex128, w float64, it int) {
 	var v *View
-	
-	v = &View{z, w, it}
+
+	v = &View{real(z), imag(z), w, it}
 	p.viewList = append(p.viewList, v)
 }
 
-func (p *Path) NumViews() (int) {
-    return len(p.viewList)
+func (p *c128Path) NumViews() int {
+	return len(p.viewList)
 }
 
 // Berechnet eine neue View auf dem Pfad zwischen der ersten und der letzten
 // View. v muss eine initialisierte View sein. Der Parameter t ist ein Wert
 // zwischen 0.0 und 1.0 und gibt die Position auf dem Pfad an.
-//
-func (p *Path) GetView(t float64, v *View) {
+func (p *c128Path) GetView(t float64, v *View) {
 	var z complex128
-    var v0, v1 *View
+	var v0, v1 *View
 
 	if (t == 1.0) || (len(p.viewList) == 1) {
-		i := len(p.viewList)-1
-		v.z = p.viewList[i].z
+		i := len(p.viewList) - 1
+		v.x = p.viewList[i].x
+		v.y = p.viewList[i].y
 		v.w = p.viewList[i].w
 		v.it = p.viewList[i].it
 	} else {
-		i := int(t * float64(len(p.viewList) - 1))
-		v0  = p.viewList[i]
-		v1  = p.viewList[i+1]
-		t   = t * float64(len(p.viewList) - 1) - float64(i)
-		tt := 0.5 * (1.0 - math.Cos(t * math.Pi))
-		fw := math.Pow(v1.w / v0.w, tt)
-		w  := v0.w * fw
-		it := v0.it + int(tt * float64(v1.it - v0.it))
+		i := int(t * float64(len(p.viewList)-1))
+		v0 = p.viewList[i]
+		v1 = p.viewList[i+1]
+		v0z := complex(v0.x, v0.y)
+		v1z := complex(v1.x, v1.y)
+		t = t*float64(len(p.viewList)-1) - float64(i)
+		tt := 0.5 * (1.0 - math.Cos(t*math.Pi))
+		fw := math.Pow(v1.w/v0.w, tt)
+		w := v0.w * fw
+		it := v0.it + int(tt*float64(v1.it-v0.it))
 		if v0.w >= v1.w {
-			k := 1.0 - math.Pow(1.0 - math.Pow(1.0 - tt, 1.3), 1.0/1.3)
-			z  = v1.z - complex(fw*k, 0.0) * (v1.z - v0.z)
+			k := 1.0 - math.Pow(1.0-math.Pow(1.0-tt, 1.3), 1.0/1.3)
+			z = v1z - complex(fw*k, 0.0)*(v1z-v0z)
 		} else {
-			k := 1.0 - math.Pow(1.0 - math.Pow(tt, 1.3), 1.0/1.3)
+			k := 1.0 - math.Pow(1.0-math.Pow(tt, 1.3), 1.0/1.3)
 			fw = fw / (v1.w / v0.w)
-			z  = v0.z - complex(fw*k, 0.0) * (v0.z - v1.z)
+			z = v0z - complex(fw*k, 0.0)*(v0z-v1z)
 		}
-		v.z = z
+		v.x = real(z)
+		v.y = imag(z)
 		v.w = w
 		v.it = it
 	}

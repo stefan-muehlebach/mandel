@@ -57,7 +57,7 @@ func NewField(cols, rows int, sm SampleMode) *f64Field {
 	for i := 0; i < f.Rows; i++ {
 		f.F[i] = make([]float64, f.Cols)
 	}
-    f.palLen = -1
+	f.palLen = -1
 	f.sm = sm
 	return f
 }
@@ -71,13 +71,7 @@ func (f *f64Field) CalcMandelbrot(v View) {
 	x, y, w, it := v.Values()
 
 	f.MaxIter = float64(it)
-	// if len(f.iterHist) != v.it {
-	//     f.iterHist = make([]float64, v.it)
-	// } else {
-	//     for i, _ := range f.iterHist {
-	//         f.iterHist[i] = 0.0
-	//     }
-	// }
+	f.adjPalette()
 
 	dx = w / float64(f.Cols)
 	dy = dx
@@ -180,21 +174,23 @@ func (f *f64Field) skipCalculation(cx, cy float64) bool {
 
 // Fuegt dem Feld eine Palette hinzu. Eine bereits hinterlegte Palette wird
 // durch die neue Palette ersetzt.
-func (f *f64Field) AddPalette(p colors.Palette) {
+func (f *f64Field) SetPalette(p colors.Palette) {
 	f.pal = p
 }
 
-func (f *f64Field) SetPalLen(len int) {
-    f.palLen = len
+func (f *f64Field) Palette() colors.Palette {
+	return f.pal
+}
+
+func (f *f64Field) SetPaletteLen(len int) {
+	f.palLen = len
+	f.adjPalette()
 }
 
 // Passt die Groesse der Palette der maximalen Anzahl von Iterationen an.
 // Diese Methode MUSS vor der Ausgabe des Bildes als PNG aufgerufen werden,
 // ansonsten wird das Bild etwas 'bi color'... ;-)
-func (f *f64Field) AdjPalette() {
-	// if f.pal.IsLenMaxIter() {
-	// 	f.pal.SetLength(int(f.MaxIter))
-	// }
+func (f *f64Field) adjPalette() {
 	if f.palLen < 0 {
 		f.mapFnc = colors.NewMapper(0.0, f.MaxIter, 0.0, 1.0, false)
 	} else {
@@ -233,8 +229,8 @@ func (f *f64Field) WriteGZIP(fileName string) error {
 		return err
 	}
 	defer fh.Close()
-    writer := gzip.NewWriter(fh)
-    defer writer.Close()
+	writer := gzip.NewWriter(fh)
+	defer writer.Close()
 	enc := gob.NewEncoder(writer)
 	err = enc.Encode(f)
 	return err
@@ -246,11 +242,11 @@ func (f *f64Field) ReadGZIP(fileName string) error {
 		return err
 	}
 	defer fh.Close()
-    reader, err := gzip.NewReader(fh)
+	reader, err := gzip.NewReader(fh)
 	if err != nil {
 		return err
 	}
-    defer reader.Close()
+	defer reader.Close()
 	dec := gob.NewDecoder(reader)
 	err = dec.Decode(f)
 	return err
@@ -267,10 +263,10 @@ func (f *f64Field) Bounds() image.Rectangle {
 }
 
 func (f *f64Field) At(x, y int) color.Color {
-    v := f.F[y][x]
-    if v < 0.0 {
-        return colors.Black
-    } else {
-	    return f.pal.Color(f.mapFnc(v))
-    }
+	v := f.F[y][x]
+	if v < 0.0 {
+		return colors.Black
+	} else {
+		return f.pal.Color(f.mapFnc(v))
+	}
 }

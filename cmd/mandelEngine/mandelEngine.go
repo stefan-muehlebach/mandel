@@ -17,7 +17,7 @@ import (
 
 	"github.com/stefan-muehlebach/gg/colors"
 	"github.com/stefan-muehlebach/mandel"
-	"github.com/stefan-muehlebach/mandel/f64"
+	f64 "github.com/stefan-muehlebach/mandel/f64_cmplx"
 )
 
 const (
@@ -79,9 +79,9 @@ func Worker(id int, ch <-chan int, done chan<- bool, path mandel.Path) {
 	field = f64.NewField(cols, rows, sampleMode)
 	palette, _ = mandel.PalMap[palName]
 	check(err)
-	field.SetPalLen(palLength)
+	field.SetPaletteLen(palLength)
 	// palette.SetOffset(palOffset / 100.0)
-	field.AddPalette(palette)
+	field.SetPalette(palette)
 
 	// view = &f64.View{}
 
@@ -99,7 +99,7 @@ func Worker(id int, ch <-chan int, done chan<- bool, path mandel.Path) {
 			outFile = fmt.Sprintf(imgFilePattern, i)
 			fh, err = os.Create(filepath.Join(imgDir, outFile))
 			check(err)
-			field.AdjPalette()
+			// field.AdjPalette()
 			png.Encode(fh, field)
 			fh.Close()
 		} else {

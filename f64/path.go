@@ -166,7 +166,7 @@ func (p *f64Path) GetView(t float64) (v View) {
         x0, y0, w0, it0 := p.viewList[i].Values()
         // v1 = p.viewList[i+1]
         x1, y1, w1, it1 := p.viewList[i+1].Values()
-        
+
         t = t*float64(p.NumViews()-1) - float64(i)
         tt := 0.5 * (1.0 - math.Cos(t*math.Pi))
         fw := math.Pow(w1/w0, tt)

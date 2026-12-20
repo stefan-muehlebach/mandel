@@ -64,9 +64,10 @@ type Path interface {
 
 type Field interface {
 	CalcMandelbrot(v View)
-	AddPalette(pal colors.Palette)
-    SetPalLen(len int)
-	AdjPalette()
+	SetPalette(pal colors.Palette)
+	Palette() colors.Palette
+	SetPaletteLen(len int)
+	// AdjPalette()
 	Write(fileName string) error
 	Read(fileName string) error
 	WriteGZIP(fileName string) error
@@ -75,22 +76,6 @@ type Field interface {
 	Bounds() image.Rectangle
 	At(x, y int) color.Color
 }
-
-// type Palette interface {
-// 	SetLength(len int)
-// 	Length() int
-// 	LenIsMaxIter()
-// 	LenIsNotMaxIter()
-// 	IsLenMaxIter() bool
-// 	SetOffset(offset float64)
-// 	Offset() float64
-// 	GetColor(f float64) color.RGBA
-
-// 	GetRegexp() *regexp.Regexp
-// 	ProcessLine(line string) error
-// 	Update()
-// 	Ready() bool
-// }
 
 // Der Typ SampleMode gibt an, von wie vielen Punkten der Mittelwert fuer ein
 // Pixel in der Anzeige berechnet werden soll. Es stehen aktuell die Groessen
